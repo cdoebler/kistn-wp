@@ -102,3 +102,16 @@ test('available_version is populated from update_themes transient response', fun
 
     expect( $packages[0]['available_version'] )->toBe( '4.6.0' );
 });
+
+test('header lookups returning false are sent as null and never mark a child theme', function () {
+    Functions\when( 'get_site_transient' )->justReturn( false );
+    Functions\expect( 'wp_get_themes' )->andReturn( [ 'broken' => new WP_Theme( '1.0.0', false, false, false ) ] );
+    Functions\expect( 'get_stylesheet' )->andReturn( 'other' );
+    Functions\expect( 'get_template' )->andReturn( 'other' );
+
+    $package = ( new Kistn_Theme_Collector() )->collect()[0];
+
+    expect( $package['source_url'] )->toBeNull();
+    expect( $package['author'] )->toBeNull();
+    expect( $package['is_child'] )->toBeFalse();
+});

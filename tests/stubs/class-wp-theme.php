@@ -2,15 +2,15 @@
 
 class WP_Theme {
 	private string $version;
-	private string $template;
-	private string $theme_uri;
-	private string $author;
+	private string|false $template;
+	private string|false $theme_uri;
+	private string|false $author;
 
 	public function __construct(
 		string $version = '1.0.0',
-		string $template = '',
-		string $theme_uri = '',
-		string $author = '',
+		string|false $template = '',
+		string|false $theme_uri = '',
+		string|false $author = '',
 	) {
 		$this->version   = $version;
 		$this->template  = $template;

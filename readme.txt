@@ -47,6 +47,7 @@ When the feature is used, this plugin sends information about installed WordPres
 = 1.1.0 =
 * Change: Vulnerability findings now include the WPScan advisory title and CVE ID (`title`, `cve_id`), so the Kistn dashboard, mails and digest show readable advisory names instead of raw IDs.
 * Change: After updating, the plugin pushes its full inventory once even if nothing changed, so titles get filled in for findings already on the server.
+* Fix: A theme header WordPress cannot read (URI, author, parent) is sent as empty instead of `false`, which the server rejected, and no longer marks the theme as a child theme.
 * Fix: `wp kistn push` says when nothing changed instead of claiming a push, and exits with an error when the push fails.
 
 = 1.0.4 =

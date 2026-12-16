@@ -44,11 +44,11 @@ class Kistn_Theme_Collector implements Kistn_Collector_Interface {
 				'is_direct'         => true,
 				'is_dev'            => false,
 				'is_active'         => in_array( $slug_str, $active_slugs, true ),
-				'is_child'          => '' !== $template && $template !== $slug_str,
+				'is_child'          => is_string( $template ) && '' !== $template && $template !== $slug_str,
 				'depth'             => 0,
-				'source_url'        => ( '' !== $raw_uri ) ? $raw_uri : null,
+				'source_url'        => ( is_string( $raw_uri ) && '' !== $raw_uri ) ? $raw_uri : null,
 				'available_version' => $available,
-				'author'            => ( '' !== $author ) ? $author : null,
+				'author'            => ( is_string( $author ) && '' !== $author ) ? $author : null,
 				'in_directory'      => $this->registry_membership( $slug_str, $response, $no_update, $checked ),
 			);
 		}

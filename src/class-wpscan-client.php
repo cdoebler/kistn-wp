@@ -29,7 +29,7 @@ class Kistn_Wpscan_Client {
 	 * @param  string                                           $ecosystem Ecosystem slug.
 	 * @param  array<int, array{name: string, version: string}> $packages  Packages to query.
 	 * @return array{
-	 *   findings:  array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string}>,
+	 *   findings:  array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string, title: string|null, cve_id: string|null}>,
 	 *   snapshots: array<int, array{ecosystem: string, name: string, payload: array<int, mixed>}>,
 	 *   not_found: list<string>
 	 * }
@@ -103,7 +103,7 @@ class Kistn_Wpscan_Client {
 	 * @param  string                                                                                                $ecosystem Ecosystem slug.
 	 * @param  array<int, array{name: string, version: string}>                                                      $packages  Installed packages.
 	 * @param  array<int, array{ecosystem: string, name: string, advisories: array<int, mixed>, expires_at: string}> $cached    Server-returned advisory entries.
-	 * @return array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string}>
+	 * @return array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string, title: string|null, cve_id: string|null}>
 	 */
 	public function parse_cached_advisories( string $ecosystem, array $packages, array $cached ): array {
 		$findings     = array();
@@ -215,7 +215,7 @@ class Kistn_Wpscan_Client {
 	 * @param string                           $slug            Plugin or theme slug.
 	 * @param string                           $version         Installed version.
 	 * @param array<int, array<string, mixed>> $vulnerabilities Raw vulnerability list from the API.
-	 * @return array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string}>
+	 * @return array<int, array{package_name: string, package_version: string, advisory_id: string, severity: string, title: string|null, cve_id: string|null}>
 	 */
 	private function parse_vulnerabilities( string $slug, string $version, array $vulnerabilities ): array {
 		$findings = array();
@@ -238,6 +238,8 @@ class Kistn_Wpscan_Client {
 				'package_version' => $version,
 				'advisory_id'     => $advisory_id,
 				'severity'        => $this->severity( $vuln ),
+				'title'           => isset( $vuln['title'] ) && is_string( $vuln['title'] ) && '' !== $vuln['title'] ? $vuln['title'] : null,
+				'cve_id'          => $this->cve_id( $vuln ),
 			);
 		}
 
@@ -264,6 +266,25 @@ class Kistn_Wpscan_Client {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Returns the first CVE reference as a `CVE-` prefixed ID. WPScan lists bare numbers (e.g. `2024-12345`).
+	 *
+	 * @param array<string, mixed> $vuln Raw vulnerability entry.
+	 * @return string|null CVE ID, or null if none is referenced.
+	 */
+	private function cve_id( array $vuln ): ?string {
+		$refs = is_array( $vuln['references'] ?? null ) ? $vuln['references'] : array();
+		$id   = is_array( $refs['cve'] ?? null ) ? reset( $refs['cve'] ) : null;
+
+		if ( ! is_scalar( $id ) || '' === (string) $id ) {
+			return null;
+		}
+
+		$id = (string) $id;
+
+		return str_starts_with( strtoupper( $id ), 'CVE-' ) ? $id : 'CVE-' . $id;
 	}
 
 	/**

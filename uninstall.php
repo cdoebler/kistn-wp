@@ -19,6 +19,7 @@ $kistn_options = array(
 	'kistn_schedule_mode',
 	'kistn_schedule_interval',
 	'kistn_last_error',
+	'kistn_payload_revision',
 );
 
 foreach ( $kistn_options as $kistn_option ) {

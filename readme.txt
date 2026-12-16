@@ -4,7 +4,7 @@ Tags: inventory, security, vulnerability, monitoring
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.0.4
+Stable tag: 1.1.0
 License: MIT
 
 Pushes installed plugin and theme inventory to the Kistn API for vulnerability monitoring.
@@ -43,6 +43,10 @@ When the feature is used, this plugin sends information about installed WordPres
 4. Go to Settings → Kistn and configure your API credentials.
 
 == Changelog ==
+
+= 1.1.0 =
+* Change: Vulnerability findings now include the WPScan advisory title and CVE ID (`title`, `cve_id`), so the Kistn dashboard, mails and digest show readable advisory names instead of raw IDs.
+* Change: After updating, the plugin pushes its full inventory once even if nothing changed, so titles get filled in for findings already on the server.
 
 = 1.0.4 =
 * Bump tested wp version.

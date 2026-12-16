@@ -11,6 +11,15 @@
 class Kistn_Inventory_Pusher {
 
 	/**
+	 * Bump when the pushed payload gains data the server only learns from a push
+	 * (e.g. finding titles/CVE IDs in 2). The package hash can't see such changes,
+	 * so a revision mismatch forces one full push regardless of hashes.
+	 */
+	public const PAYLOAD_REVISION = 2;
+
+	public const PAYLOAD_REVISION_OPTION = 'kistn_payload_revision';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Kistn_Http_Client         $http             HTTP client for the inventory API.
@@ -40,6 +49,8 @@ class Kistn_Inventory_Pusher {
 		$stale_by_eco  = $this->group_stale( $preflight['stale'] );
 		$cached_by_eco = $this->group_cached( $preflight['advisories'] );
 		$private_names = $preflight['private'];
+		$revision      = get_option( self::PAYLOAD_REVISION_OPTION, 0 );
+		$force_push    = ! is_numeric( $revision ) || (int) $revision < self::PAYLOAD_REVISION;
 
 		$ecosystems_map = array(
 			'wp-core'   => $core_packages,
@@ -57,7 +68,7 @@ class Kistn_Inventory_Pusher {
 			$content_hash = hash( 'sha256', (string) wp_json_encode( $this->strip_internal_keys( $packages ) ) );
 			$server_hash  = $server_hashes[ $ecosystem ] ?? null;
 
-			if ( $content_hash === $server_hash ) {
+			if ( ! $force_push && $content_hash === $server_hash ) {
 				continue;
 			}
 
@@ -74,7 +85,9 @@ class Kistn_Inventory_Pusher {
 			return;
 		}
 
-		$this->http->push( $payloads );
+		if ( $this->http->push( $payloads ) && $force_push ) {
+			update_option( self::PAYLOAD_REVISION_OPTION, self::PAYLOAD_REVISION );
+		}
 	}
 
 	/**

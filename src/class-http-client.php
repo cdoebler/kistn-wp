@@ -154,8 +154,9 @@ class Kistn_Http_Client {
 	 * Pushes package inventory and vulnerability findings for all changed ecosystems in one request.
 	 *
 	 * @param array<string, array{packages: array<int, array<string, mixed>>, findings: array<int, array<string, mixed>>, advisories: array<int, array<string, mixed>>, private_packages: string[]}> $ecosystems Map of ecosystem slug to payload.
+	 * @return bool True if the server accepted the push.
 	 */
-	public function push( array $ecosystems ): void {
+	public function push( array $ecosystems ): bool {
 		$url  = $this->endpoint( 'inventory' );
 		$args = $this->json_post_args( array( 'ecosystems' => $ecosystems ) );
 
@@ -166,7 +167,7 @@ class Kistn_Http_Client {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( $message );
 			update_option( 'kistn_last_error', $message );
-			return;
+			return false;
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
@@ -175,7 +176,10 @@ class Kistn_Http_Client {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( $message );
 			update_option( 'kistn_last_error', $message );
+			return false;
 		}
+
+		return true;
 	}
 
 	/**

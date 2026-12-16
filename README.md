@@ -46,9 +46,9 @@ Constants take precedence over settings-page values.
 Each run (scheduled or CLI):
 
 1. **Preflight** — `POST /preflight/wp` — server returns stale slugs, cached advisory payloads, and known-private slugs.
-2. **Hash check** — `GET /hashes` for all ecosystems; compare each locally; skip push if all unchanged.
+2. **Hash check** — `GET /hashes` for all ecosystems; compare each locally; skip push if all unchanged. Exception: when the stored `kistn_payload_revision` option is older than `Kistn_Inventory_Pusher::PAYLOAD_REVISION`, all ecosystems are pushed once (the package hash cannot detect new finding fields).
 3. **WPScan lookup** — query WPScan only for stale, non-private slugs. Slugs returning 404 are reported as `private_packages`.
-4. **Push** — `POST /inventory` bundled: `{"ecosystems": {"wp-plugin": {...}, "wp-theme": {...}, "wp-core": {...}}}` — only ecosystems that changed.
+4. **Push** — `POST /inventory` bundled: `{"ecosystems": {"wp-plugin": {...}, "wp-theme": {...}, "wp-core": {...}}}` — only ecosystems that changed. Each finding: `package_name`, `package_version`, `advisory_id`, `severity`, `title` (WPScan title or null), `cve_id` (first WPScan CVE reference as `CVE-YYYY-NNNN`, or null).
 
 ## CLI
 

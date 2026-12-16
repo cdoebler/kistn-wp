@@ -70,7 +70,7 @@ test('push sends ecosystems as JSON body to project-level inventory endpoint', f
         static fn( mixed $data ): string|false => json_encode( $data )
     );
 
-    make_http_client()->push( [
+    $ok = make_http_client()->push( [
         'wp-plugin' => [
             'packages'         => $packages,
             'findings'         => [],
@@ -79,7 +79,7 @@ test('push sends ecosystems as JSON body to project-level inventory endpoint', f
         ],
     ] );
 
-    expect( true )->toBeTrue();
+    expect( $ok )->toBeTrue();
 });
 
 test('push logs error and stores kistn_last_error on WP_Error', function () {
@@ -91,11 +91,11 @@ test('push logs error and stores kistn_last_error on WP_Error', function () {
     Functions\expect( 'error_log' )->once();
     Functions\expect( 'update_option' )->once()->with( 'kistn_last_error', Mockery::type( 'string' ) );
 
-    make_http_client()->push( [
+    $ok = make_http_client()->push( [
         'wp-plugin' => [ 'packages' => [], 'findings' => [], 'advisories' => [], 'private_packages' => [] ],
     ] );
 
-    expect( true )->toBeTrue();
+    expect( $ok )->toBeFalse();
 });
 
 test('push bundles multiple ecosystems in one request', function () {

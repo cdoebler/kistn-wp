@@ -2,6 +2,11 @@
 
 use Brain\Monkey\Functions;
 
+beforeEach(function () {
+    // Payload revision already current: hash-skip logic applies unless a test overrides it.
+    Functions\when( 'get_option' )->justReturn( Kistn_Inventory_Pusher::PAYLOAD_REVISION );
+});
+
 function make_pusher_mocks(): array {
     return [
         'http'    => Mockery::mock( Kistn_Http_Client::class ),
@@ -263,6 +268,61 @@ test('push makes no api request when all ecosystem hashes already match server',
     ] );
     $m['http']->allows( 'preflight' )->andReturn( [ 'stale' => [], 'advisories' => [], 'private' => [] ] );
     $m['http']->expects( 'push' )->never();
+
+    make_pusher( $m )->push();
+
+    expect( true )->toBeTrue();
+});
+
+function hashed_pusher_mocks( array $core_pkgs, array $plugin_pkgs ): array {
+    $m = make_pusher_mocks();
+    $m['core']->allows( 'collect' )->andReturn( $core_pkgs );
+    $m['plugins']->allows( 'collect' )->andReturn( $plugin_pkgs );
+    $m['themes']->allows( 'collect' )->andReturn( [] );
+    $m['http']->allows( 'get_hashes' )->andReturn( [
+        'wp-core'   => hash( 'sha256', (string) json_encode( $core_pkgs ) ),
+        'wp-plugin' => hash( 'sha256', (string) json_encode( $plugin_pkgs ) ),
+        'wp-theme'  => null,
+    ] );
+    $m['http']->allows( 'preflight' )->andReturn( [ 'stale' => [], 'advisories' => [], 'private' => [] ] );
+    $m['wpscan']->allows( 'find_advisories' )->andReturn( [ 'findings' => [], 'snapshots' => [], 'not_found' => [] ] );
+    $m['wpscan']->allows( 'parse_cached_advisories' )->andReturn( [ [
+        'package_name' => 'akismet', 'package_version' => '5.3.1', 'advisory_id' => 'wpscan-abc', 'severity' => 'high',
+        'title' => 'Akismet XSS', 'cve_id' => 'CVE-2024-12345',
+    ] ] );
+
+    return $m;
+}
+
+test('push ignores matching hashes once after a payload revision bump and records the revision', function () {
+    $plugin_pkgs = [ [ 'name' => 'akismet', 'version' => '5.3.1', 'is_direct' => true, 'is_dev' => false, 'is_active' => true, 'depth' => 0 ] ];
+
+    Functions\when( 'get_option' )->justReturn( 1 );
+    Functions\expect( 'wp_json_encode' )->andReturnUsing( static fn( mixed $d ): string|false => json_encode( $d ) );
+    Functions\expect( 'update_option' )->once()->with( 'kistn_payload_revision', Kistn_Inventory_Pusher::PAYLOAD_REVISION );
+
+    $m = hashed_pusher_mocks( [ core_package() ], $plugin_pkgs );
+    $m['http']->expects( 'push' )
+        ->once()
+        ->with( Mockery::on( static fn( array $e ): bool =>
+            isset( $e['wp-core'], $e['wp-plugin'] )
+            && 'Akismet XSS' === $e['wp-plugin']['findings'][0]['title']
+            && 'CVE-2024-12345' === $e['wp-plugin']['findings'][0]['cve_id']
+        ) )
+        ->andReturn( true );
+
+    make_pusher( $m )->push();
+
+    expect( true )->toBeTrue();
+});
+
+test('push keeps the old payload revision when the forced push fails', function () {
+    Functions\when( 'get_option' )->justReturn( 1 );
+    Functions\expect( 'wp_json_encode' )->andReturnUsing( static fn( mixed $d ): string|false => json_encode( $d ) );
+    Functions\expect( 'update_option' )->never();
+
+    $m = hashed_pusher_mocks( [ core_package() ], [] );
+    $m['http']->expects( 'push' )->once()->andReturn( false );
 
     make_pusher( $m )->push();
 

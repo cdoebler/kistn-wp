@@ -323,6 +323,8 @@ test('parse_cached_advisories derives findings for installed version', function 
         'package_version' => '8.0.0',
         'advisory_id'     => 'wpscan-vuln1',
         'severity'        => 'high',
+        'title'           => null,
+        'cve_id'          => null,
     ] );
 });
 
@@ -556,3 +558,35 @@ test('parse_cached_advisories returns empty findings when advisory data is not a
 
     expect( $findings )->toBe( [] );
 });
+
+test('finding carries WPScan title and first CVE prefixed with CVE-', function () {
+    $cached = [ [
+        'ecosystem'  => 'wp-plugin',
+        'name'       => 'akismet',
+        'advisories' => [ [
+            'title'      => 'Akismet < 5.4 - Reflected XSS',
+            'references' => [ 'wpvulndb' => [ 'abc' ], 'cve' => [ '2024-12345', '2024-99999' ] ],
+        ] ],
+        'expires_at' => '2026-06-13T15:00:00+00:00',
+    ] ];
+
+    $findings = ( new Kistn_Wpscan_Client( 'tok' ) )->parse_cached_advisories( 'wp-plugin', [ [ 'name' => 'akismet', 'version' => '5.3.1' ] ], $cached );
+
+    expect( $findings[0]['title'] )->toBe( 'Akismet < 5.4 - Reflected XSS' );
+    expect( $findings[0]['cve_id'] )->toBe( 'CVE-2024-12345' );
+});
+
+test('finding keeps an already prefixed CVE and nulls missing or empty title/CVE', function ( array $vuln, ?string $title, ?string $cve ) {
+    $vuln['references']['wpvulndb'] = [ 'abc' ];
+    $cached = [ [ 'ecosystem' => 'wp-plugin', 'name' => 'akismet', 'advisories' => [ $vuln ], 'expires_at' => '2026-06-13T15:00:00+00:00' ] ];
+
+    $findings = ( new Kistn_Wpscan_Client( 'tok' ) )->parse_cached_advisories( 'wp-plugin', [ [ 'name' => 'akismet', 'version' => '5.3.1' ] ], $cached );
+
+    expect( $findings[0]['title'] )->toBe( $title );
+    expect( $findings[0]['cve_id'] )->toBe( $cve );
+})->with( [
+    'prefixed cve'   => [ [ 'title' => 'T', 'references' => [ 'cve' => [ 'CVE-2023-1' ] ] ], 'T', 'CVE-2023-1' ],
+    'no title, refs' => [ [ 'references' => [] ], null, null ],
+    'empty values'   => [ [ 'title' => '', 'references' => [ 'cve' => [ '' ] ] ], null, null ],
+    'null title'     => [ [ 'title' => null, 'references' => [ 'cve' => null ] ], null, null ],
+] );

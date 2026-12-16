@@ -269,9 +269,7 @@ test('push makes no api request when all ecosystem hashes already match server',
     $m['http']->allows( 'preflight' )->andReturn( [ 'stale' => [], 'advisories' => [], 'private' => [] ] );
     $m['http']->expects( 'push' )->never();
 
-    make_pusher( $m )->push();
-
-    expect( true )->toBeTrue();
+    expect( make_pusher( $m )->push() )->toBeNull();
 });
 
 function hashed_pusher_mocks( array $core_pkgs, array $plugin_pkgs ): array {
@@ -311,9 +309,7 @@ test('push ignores matching hashes once after a payload revision bump and record
         ) )
         ->andReturn( true );
 
-    make_pusher( $m )->push();
-
-    expect( true )->toBeTrue();
+    expect( make_pusher( $m )->push() )->toBeTrue();
 });
 
 test('push keeps the old payload revision when the forced push fails', function () {
@@ -324,7 +320,5 @@ test('push keeps the old payload revision when the forced push fails', function 
     $m = hashed_pusher_mocks( [ core_package() ], [] );
     $m['http']->expects( 'push' )->once()->andReturn( false );
 
-    make_pusher( $m )->push();
-
-    expect( true )->toBeTrue();
+    expect( make_pusher( $m )->push() )->toBeFalse();
 });

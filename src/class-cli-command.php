@@ -28,7 +28,14 @@ class Kistn_Cli_Command {
 	 */
 	public function push(): void {
 		WP_CLI::log( 'Pushing inventory...' );
-		$this->pusher->push();
-		WP_CLI::success( 'Inventory pushed.' );
+		$result = $this->pusher->push();
+
+		if ( null === $result ) {
+			WP_CLI::success( 'Inventory unchanged, nothing pushed.' );
+		} elseif ( $result ) {
+			WP_CLI::success( 'Inventory pushed.' );
+		} else {
+			WP_CLI::error( 'Push failed, see the error log or the plugin settings page.' );
+		}
 	}
 }

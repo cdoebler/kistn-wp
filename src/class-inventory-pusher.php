@@ -38,8 +38,10 @@ class Kistn_Inventory_Pusher {
 
 	/**
 	 * Runs preflight then pushes all changed ecosystems in a single bundled request.
+	 *
+	 * @return bool|null True if pushed, false if the push failed, null if nothing changed.
 	 */
-	public function push(): void {
+	public function push(): ?bool {
 		$core_packages   = $this->core_collector->collect();
 		$plugin_packages = $this->plugin_collector->collect();
 		$theme_packages  = $this->theme_collector->collect();
@@ -82,12 +84,16 @@ class Kistn_Inventory_Pusher {
 		}
 
 		if ( array() === $payloads ) {
-			return;
+			return null;
 		}
 
-		if ( $this->http->push( $payloads ) && $force_push ) {
+		$pushed = $this->http->push( $payloads );
+
+		if ( $pushed && $force_push ) {
 			update_option( self::PAYLOAD_REVISION_OPTION, self::PAYLOAD_REVISION );
 		}
+
+		return $pushed;
 	}
 
 	/**
